@@ -1,0 +1,349 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-{% if order %}edit{% else %}plus{% endif %}"></i> {{ title }}
+                </h1>
+                <a href="{% url 'sales:list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Orders
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" id="orderForm" onsubmit="return validateForm()">
+        {% csrf_token %}
+        
+        <!-- General Form Errors -->
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                <strong>Form Errors:</strong>
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Order Information -->
+                <div class="card shadow mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Order Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.customer.id_for_label }}" class="form-label">
+                                    <i class="fas fa-user"></i> Customer *
+                                </label>
+                                {{ form.customer }}
+                                {% if form.customer.errors %}
+                                    <div class="text-danger small">{{ form.customer.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.status.id_for_label }}" class="form-label">
+                                    <i class="fas fa-flag"></i> Status *
+                                </label>
+                                {{ form.status }}
+                                {% if form.status.errors %}
+                                    <div class="text-danger small">{{ form.status.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.payment_type.id_for_label }}" class="form-label">
+                                    <i class="fas fa-credit-card"></i> Payment Type *
+                                </label>
+                                {{ form.payment_type }}
+                                {% if form.payment_type.errors %}
+                                    <div class="text-danger small">{{ form.payment_type.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.sales_agent.id_for_label }}" class="form-label">
+                                    <i class="fas fa-user-tie"></i> Sales Agent
+                                </label>
+                                {{ form.sales_agent }}
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle"></i> Automatically filled based on your account
+                                </small>
+                                {% if form.sales_agent.errors %}
+                                    <div class="text-danger small">{{ form.sales_agent.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check">
+                                    {{ form.transport_provided }}
+                                    <label class="form-check-label" for="{{ form.transport_provided.id_for_label }}">
+                                        <i class="fas fa-truck"></i> MWF Provides Transport (5% charge)
+                                    </label>
+                                </div>
+                                {% if form.transport_provided.errors %}
+                                    <div class="text-danger small">{{ form.transport_provided.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                <i class="fas fa-sticky-note"></i> Notes
+                            </label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small">{{ form.notes.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Items -->
+                <div class="card shadow">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Order Items</h5>
+                        <button type="button" class="btn btn-sm btn-success" onclick="addOrderItem()">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {{ formset.management_form }}
+                        
+                        <!-- Formset Errors -->
+                        {% if formset.non_form_errors %}
+                            <div class="alert alert-danger">
+                                <strong>Form Errors:</strong>
+                                {{ formset.non_form_errors }}
+                            </div>
+                        {% endif %}
+                        
+                        <div id="orderItems">
+                            {% for item_form in formset %}
+                                <div class="row order-item mb-3" data-index="{{ forloop.counter0 }}">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Product</label>
+                                        {{ item_form.product }}
+                                        {% if item_form.product.errors %}
+                                            <div class="text-danger small">{{ item_form.product.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Quantity</label>
+                                        {{ item_form.quantity }}
+                                        {% if item_form.quantity.errors %}
+                                            <div class="text-danger small">{{ item_form.quantity.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Unit Price</label>
+                                        {{ item_form.unit_price }}
+                                        {% if item_form.unit_price.errors %}
+                                            <div class="text-danger small">{{ item_form.unit_price.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Subtotal</label>
+                                        <input type="text" class="form-control subtotal" readonly>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">&nbsp;</label>
+                                        <button type="button" class="btn btn-sm btn-danger d-block" onclick="removeOrderItem(this)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-8"></div>
+                            <div class="col-md-4">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6>Order Total: <span id="orderTotal">UGX 0</span></h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle"></i> Order Guidelines
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Select customer first
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Add products to order
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Set appropriate quantities
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Review total before saving
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-exclamation-triangle text-warning"></i>
+                                Stock will be updated automatically
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card shadow mt-3">
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 
+                                {% if order %}Update Order{% else %}Create Order{% endif %}
+                            </button>
+                            <a href="{% url 'sales:list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let itemIndex = {{ formset.total_form_count }};
+
+    function validateForm() {
+        // Check if customer is selected
+        const customerSelect = document.querySelector('select[name="customer"]');
+        if (!customerSelect.value) {
+            alert('Please select a customer');
+            return false;
+        }
+        
+        // Check if at least one product is selected
+        const productSelects = document.querySelectorAll('select[name*="product"]');
+        let hasProduct = false;
+        productSelects.forEach(select => {
+            if (select.value) {
+                hasProduct = true;
+            }
+        });
+        
+        if (!hasProduct) {
+            alert('Please select at least one product');
+            return false;
+        }
+        
+        // Update management form
+        document.querySelector('#id_orderitem_set-TOTAL_FORMS').value = itemIndex;
+        
+        return true;
+    }
+
+    function addOrderItem() {
+        const template = document.querySelector('.order-item').cloneNode(true);
+        template.setAttribute('data-index', itemIndex);
+        
+        // Update form field names
+        template.querySelectorAll('input, select').forEach(field => {
+            if (field.name) {
+                field.name = field.name.replace(/-\d+-/, `-${itemIndex}-`);
+                field.id = field.id.replace(/-\d+-/, `-${itemIndex}-`);
+            }
+        });
+        
+        // Clear values
+        template.querySelectorAll('input, select').forEach(field => {
+            if (field.type !== 'hidden') {
+                field.value = '';
+            }
+        });
+        
+        document.getElementById('orderItems').appendChild(template);
+        itemIndex++;
+        
+        // Update management form
+        document.querySelector('#id_orderitem_set-TOTAL_FORMS').value = itemIndex;
+    }
+
+    function removeOrderItem(button) {
+        const item = button.closest('.order-item');
+        item.remove();
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        let total = 0;
+        document.querySelectorAll('.subtotal').forEach(subtotal => {
+            const value = parseFloat(subtotal.value) || 0;
+            total += value;
+        });
+        document.getElementById('orderTotal').textContent = 'UGX ' + total.toLocaleString();
+    }
+
+    // Calculate subtotal when quantity or price changes
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('quantity') || e.target.classList.contains('unit-price')) {
+            const row = e.target.closest('.order-item');
+            const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+            const unitPrice = parseFloat(row.querySelector('.unit-price').value) || 0;
+            const subtotal = quantity * unitPrice;
+            
+            row.querySelector('.subtotal').value = subtotal.toFixed(2);
+            calculateTotal();
+        }
+    });
+
+    // Auto-fill unit price when product is selected
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('product-select')) {
+            const productId = e.target.value;
+            const row = e.target.closest('.order-item');
+            const unitPriceField = row.querySelector('.unit-price');
+            
+            if (productId) {
+                // Get product price from the option text
+                const productSelect = e.target;
+                const selectedOption = productSelect.options[productSelect.selectedIndex];
+                const optionText = selectedOption.text;
+                
+                // Extract price from text like "Product Name - UGX 1,500,000"
+                const priceMatch = optionText.match(/UGX ([\d,]+)/);
+                if (priceMatch) {
+                    const priceString = priceMatch[1].replace(/,/g, '');
+                    unitPriceField.value = priceString;
+                    // Trigger calculation
+                    unitPriceField.dispatchEvent(new Event('change'));
+                }
+            }
+        }
+    });
+
+    // Initial calculation
+    calculateTotal();
+</script>
+{% endblock %}

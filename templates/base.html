@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Mayondo Wood & Furniture{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background-color: #343a40;
+        }
+        .sidebar .nav-link {
+            color: #adb5bd;
+        }
+        .sidebar .nav-link:hover {
+            color: #fff;
+            background-color: #495057;
+        }
+        .sidebar .nav-link.active {
+            color: #fff;
+            background-color: #007bff;
+        }
+        .main-content {
+            margin-left: 0;
+            min-height: calc(100vh - 56px);
+            display: flex;
+            flex-direction: column;
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                margin-left: 250px;
+            }
+        }
+        .kpi-card {
+            transition: transform 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+        }
+        .content-wrapper {
+            flex: 1;
+            padding: 20px;
+        }
+        .footer {
+            margin-top: auto;
+            background-color: #343a40;
+            color: #fff;
+            text-align: center;
+            padding: 15px 0;
+            border-top: 1px solid #495057;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    {% if user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'dashboard:home' %}">
+                <i class="fas fa-tree"></i> Mayondo Wood & Furniture
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'dashboard:home' %}">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    {% if user.is_superuser or user.is_staff %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'products:list' %}">
+                            <i class="fas fa-box"></i> Products
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'customers:list' %}">
+                            <i class="fas fa-users"></i> Customers
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'sales:list' %}">
+                            <i class="fas fa-shopping-cart"></i> Sales
+                        </a>
+                    </li>
+                    {% if user.is_superuser or user.is_staff %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'purchases:list' %}">
+                            <i class="fas fa-truck"></i> Purchases
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'employees:list' %}">
+                            <i class="fas fa-user-tie"></i> Employees
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'finance:expenses' %}">
+                            <i class="fas fa-receipt"></i> Expenses
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'finance:reports' %}">
+                            <i class="fas fa-chart-bar"></i> Reports
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user"></i> {{ user.username }}
+                            {% if user.is_superuser %}
+                                <span class="badge bg-danger ms-1">Admin</span>
+                            {% elif user.is_staff %}
+                                <span class="badge bg-warning ms-1">Manager</span>
+                            {% else %}
+                                <span class="badge bg-info ms-1">Staff</span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% if user.is_superuser or user.is_staff %}
+                            <li><a class="dropdown-item" href="/admin/"><i class="fas fa-cog"></i> Admin Panel</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+                            <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {% else %}
+    <!-- Simple header for login page -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-tree"></i> Mayondo Wood & Furniture
+            </a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Sidebar -->
+    {% if user.is_authenticated %}
+    <div class="sidebar position-fixed d-none d-md-block" style="width: 250px; top: 56px;">
+        <div class="p-3">
+            <h6 class="text-white-50 text-uppercase mb-3">Quick Actions</h6>
+            <ul class="nav flex-column">
+                {% if user.is_superuser or user.is_staff %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'products:create' %}">
+                        <i class="fas fa-plus"></i> Add Product
+                    </a>
+                </li>
+                {% endif %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'customers:create' %}">
+                        <i class="fas fa-user-plus"></i> Add Customer
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'sales:create' %}">
+                        <i class="fas fa-shopping-cart"></i> Create Order
+                    </a>
+                </li>
+                {% if user.is_superuser or user.is_staff %}
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'employees:create' %}">
+                        <i class="fas fa-user-plus"></i> Add Employee
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link" href="{% url 'finance:expense_create' %}">
+                        <i class="fas fa-plus"></i> Add Expense
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <div class="{% if user.is_authenticated %}main-content{% endif %}" style="{% if user.is_authenticated %}margin-top: 56px;{% endif %}">
+        <div class="content-wrapper">
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+        </div>
+        
+        <!-- Footer -->
+        {% if user.is_authenticated %}
+        <footer class="footer">
+            <div class="container">
+                <p class="mb-0">&copy; 2025 Mayondo Wood & Furniture Management System. All rights reserved.</p>
+            </div>
+        </footer>
+        {% endif %}
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

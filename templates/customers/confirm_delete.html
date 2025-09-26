@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Customer - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Confirm Deletion
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-warning"></i>
+                        <strong>Warning!</strong> This action cannot be undone.
+                    </div>
+
+                    <p>Are you sure you want to delete the following customer?</p>
+                    
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ customer.name }}</h6>
+                            <p class="card-text">
+                                <strong>Contact:</strong> {{ customer.contact }}<br>
+                                <strong>Email:</strong> {{ customer.email|default:"Not provided" }}<br>
+                                <strong>Total Orders:</strong> {{ customer.total_orders }}<br>
+                                <strong>Total Spent:</strong> UGX {{ customer.total_spent|floatformat:0 }}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if customer.total_orders > 0 %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <strong>Note:</strong> This customer has {{ customer.total_orders }} order(s). 
+                        Deleting the customer will not delete their orders, but the customer reference will be lost.
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4 d-flex justify-content-between">
+                        <a href="{% url 'customers:detail' customer.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Delete Customer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

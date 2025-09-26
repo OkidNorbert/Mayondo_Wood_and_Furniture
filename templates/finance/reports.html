@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}Financial Reports - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-chart-bar"></i> Financial Reports
+                    <small class="text-muted">Business Analytics</small>
+                </h1>
+                <a href="{% url 'finance:generate_report' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Generate Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yearly Summary -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2 kpi-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Sales ({{ current_year }})
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                UGX {{ yearly_sales|floatformat:0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-coins fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2 kpi-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Expenses ({{ current_year }})
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                UGX {{ yearly_expenses|floatformat:0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2 kpi-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Net Profit ({{ current_year }})
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                UGX {{ yearly_profit|floatformat:0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2 kpi-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Profit Margin
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ profit_margin|floatformat:1 }}%
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-percentage fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Chart -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Monthly Sales vs Expenses ({{ current_year }})</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Breakdown Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Monthly Breakdown ({{ current_year }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Month</th>
+                                    <th class="text-end">Sales</th>
+                                    <th class="text-end">Expenses</th>
+                                    <th class="text-end">Profit</th>
+                                    <th class="text-end">Margin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for data in monthly_data %}
+                                <tr>
+                                    <td><strong>{{ data.month }}</strong></td>
+                                    <td class="text-end">UGX {{ data.sales|floatformat:0 }}</td>
+                                    <td class="text-end">UGX {{ data.expenses|floatformat:0 }}</td>
+                                    <td class="text-end">
+                                        {% if data.profit >= 0 %}
+                                            <span class="text-success">UGX {{ data.profit|floatformat:0 }}</span>
+                                        {% else %}
+                                            <span class="text-danger">UGX {{ data.profit|floatformat:0 }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if data.margin >= 0 %}
+                                            <span class="text-success">{{ data.margin|floatformat:1 }}%</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ data.margin|floatformat:1 }}%</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th>Total</th>
+                                    <th class="text-end">UGX {{ yearly_sales|floatformat:0 }}</th>
+                                    <th class="text-end">UGX {{ yearly_expenses|floatformat:0 }}</th>
+                                    <th class="text-end">
+                                        {% if yearly_profit >= 0 %}
+                                            <span class="text-success">UGX {{ yearly_profit|floatformat:0 }}</span>
+                                        {% else %}
+                                            <span class="text-danger">UGX {{ yearly_profit|floatformat:0 }}</span>
+                                        {% endif %}
+                                    </th>
+                                    <th class="text-end">
+                                        {% if profit_margin >= 0 %}
+                                            <span class="text-success">{{ profit_margin|floatformat:1 }}%</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ profit_margin|floatformat:1 }}%</span>
+                                        {% endif %}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .border-left-primary {
+        border-left: 0.25rem solid #4e73df !important;
+    }
+    .border-left-success {
+        border-left: 0.25rem solid #1cc88a !important;
+    }
+    .border-left-info {
+        border-left: 0.25rem solid #36b9cc !important;
+    }
+    .border-left-warning {
+        border-left: 0.25rem solid #f6c23e !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Monthly Sales vs Expenses Chart
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [
+                {% for data in monthly_data %}
+                    '{{ data.month }}'{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            datasets: [{
+                label: 'Sales',
+                data: [
+                    {% for data in monthly_data %}
+                        {{ data.sales }}{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                ],
+                backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }, {
+                label: 'Expenses',
+                data: [
+                    {% for data in monthly_data %}
+                        {{ data.expenses }}{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                ],
+                backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Monthly Sales vs Expenses Comparison'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'UGX ' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

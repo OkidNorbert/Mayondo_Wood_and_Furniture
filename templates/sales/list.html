@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Sales - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-shopping-cart"></i> Sales Orders
+                    <small class="text-muted">Order Management</small>
+                </h1>
+                <a href="{% url 'sales:create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Create Order
+                </a>
+            </div>
+            
+            <!-- Role-based access indicator -->
+            {% if user.is_superuser %}
+                <div class="alert alert-info">
+                    <i class="fas fa-crown"></i> <strong>Admin View:</strong> You can see all orders in the system.
+                </div>
+            {% elif user.is_staff %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-user-tie"></i> <strong>Manager View:</strong> You can see all orders in the system.
+                </div>
+            {% else %}
+                <div class="alert alert-success">
+                    <i class="fas fa-user"></i> <strong>Your Orders:</strong> You can only see orders that you created.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <select name="status" class="form-select me-2">
+                    <option value="">All Status</option>
+                    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                    <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    {% if user.is_superuser or user.is_staff %}
+                                    <th>Sales Agent</th>
+                                    {% endif %}
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Subtotal</th>
+                                    <th>Transport</th>
+                                    <th>Total</th>
+                                    <th>Payment</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>
+                                        <strong>#{{ order.id }}</strong>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'customers:detail' order.customer.pk %}">
+                                            {{ order.customer.name }}
+                                        </a>
+                                    </td>
+                                    {% if user.is_superuser or user.is_staff %}
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-user"></i> {{ order.sales_agent }}
+                                        </span>
+                                    </td>
+                                    {% endif %}
+                                    <td>{{ order.order_date|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if order.status == 'Completed' %}
+                                            <span class="badge bg-success">{{ order.status }}</span>
+                                        {% elif order.status == 'Pending' %}
+                                            <span class="badge bg-warning">{{ order.status }}</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">{{ order.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        UGX {{ order.subtotal|floatformat:0 }}
+                                    </td>
+                                    <td>
+                                        {% if order.transport_provided %}
+                                            <span class="badge bg-info">UGX {{ order.transport_charge|floatformat:0 }}</span>
+                                        {% else %}
+                                            <span class="text-muted">No transport</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>UGX {{ order.total_amount|floatformat:0 }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if order.payment_type == 'cash' %}success{% elif order.payment_type == 'cheque' %}warning{% else %}info{% endif %}">
+                                            {{ order.get_payment_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'sales:detail' order.pk %}" 
+                                               class="btn btn-sm btn-outline-info" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if order.status == 'Pending' %}
+                                            <a href="{% url 'sales:complete' order.pk %}" 
+                                               class="btn btn-sm btn-outline-warning" title="Complete Order">
+                                                <i class="fas fa-check-circle"></i>
+                                            </a>
+                                            {% endif %}
+                                            <a href="{% url 'sales:update' order.pk %}" 
+                                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'sales:invoice' order.pk %}" 
+                                               class="btn btn-sm btn-outline-success" title="Print Invoice">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </a>
+                                            <a href="{% url 'sales:delete' order.pk %}" 
+                                               class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                                        <br>No orders found. 
+                                        <a href="{% url 'sales:create' %}">Create your first order</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if orders.has_other_pages %}
+                    <nav aria-label="Orders pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if orders.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ orders.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Previous</a>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ orders.number }} of {{ orders.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if orders.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ orders.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ orders.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Last</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

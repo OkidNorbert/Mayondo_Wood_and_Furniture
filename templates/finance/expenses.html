@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Expenses - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-receipt"></i> Expenses
+                    <small class="text-muted">Expense Management</small>
+                </h1>
+                {% if user.is_superuser or user.is_staff %}
+                <a href="{% url 'finance:expense_create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Expense
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <select name="type" class="form-select me-2">
+                    <option value="">All Types</option>
+                    <option value="rent" {% if type_filter == 'rent' %}selected{% endif %}>Rent</option>
+                    <option value="utilities" {% if type_filter == 'utilities' %}selected{% endif %}>Utilities</option>
+                    <option value="materials" {% if type_filter == 'materials' %}selected{% endif %}>Materials</option>
+                    <option value="equipment" {% if type_filter == 'equipment' %}selected{% endif %}>Equipment</option>
+                    <option value="marketing" {% if type_filter == 'marketing' %}selected{% endif %}>Marketing</option>
+                    <option value="transportation" {% if type_filter == 'transportation' %}selected{% endif %}>Transportation</option>
+                    <option value="maintenance" {% if type_filter == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                    <option value="other" {% if type_filter == 'other' %}selected{% endif %}>Other</option>
+                </select>
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expenses Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in expenses %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ expense.get_type_display }}</span>
+                                    </td>
+                                    <td>
+                                        <strong>UGX {{ expense.amount|floatformat:0 }}</strong>
+                                    </td>
+                                    <td>{{ expense.date|date:"M d, Y" }}</td>
+                                    <td>{{ expense.description|truncatechars:50 }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'finance:expense_update' expense.pk %}" 
+                                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'finance:expense_delete' expense.pk %}" 
+                                               class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        <i class="fas fa-receipt fa-3x mb-3"></i>
+                                        <br>No expenses found. 
+                                        <a href="{% url 'finance:expense_create' %}">Add your first expense</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if expenses.has_other_pages %}
+                    <nav aria-label="Expenses pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if expenses.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if type_filter %}&type={{ type_filter }}{% endif %}">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ expenses.previous_page_number }}{% if type_filter %}&type={{ type_filter }}{% endif %}">Previous</a>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ expenses.number }} of {{ expenses.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if expenses.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ expenses.next_page_number }}{% if type_filter %}&type={{ type_filter }}{% endif %}">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ expenses.paginator.num_pages }}{% if type_filter %}&type={{ type_filter }}{% endif %}">Last</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

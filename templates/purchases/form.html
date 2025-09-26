@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-{% if purchase %}edit{% else %}plus{% endif %}"></i> {{ title }}
+                </h1>
+                <a href="{% url 'purchases:list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Purchases
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" id="purchaseForm">
+        {% csrf_token %}
+        
+        <!-- General Form Errors -->
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                <strong>Form Errors:</strong>
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Purchase Information -->
+                <div class="card shadow mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Purchase Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.supplier.id_for_label }}" class="form-label">
+                                    <i class="fas fa-truck"></i> Supplier *
+                                </label>
+                                {{ form.supplier }}
+                                {% if form.supplier.errors %}
+                                    <div class="text-danger small">{{ form.supplier.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                <i class="fas fa-sticky-note"></i> Notes
+                            </label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small">{{ form.notes.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Purchase Items -->
+                <div class="card shadow">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Purchase Items</h5>
+                        <button type="button" class="btn btn-sm btn-success" onclick="addPurchaseItem()">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {{ formset.management_form }}
+                        
+                        <!-- Formset Errors -->
+                        {% if formset.non_form_errors %}
+                            <div class="alert alert-danger">
+                                <strong>Form Errors:</strong>
+                                {{ formset.non_form_errors }}
+                            </div>
+                        {% endif %}
+                        
+                        <div id="purchaseItems">
+                            {% for item_form in formset %}
+                                <div class="row purchase-item mb-3" data-index="{{ forloop.counter0 }}">
+                                    <div class="col-md-3">
+                                        <label class="form-label">Product Name</label>
+                                        {{ item_form.product_name }}
+                                        {% if item_form.product_name.errors %}
+                                            <div class="text-danger small">{{ item_form.product_name.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Quantity</label>
+                                        {{ item_form.quantity }}
+                                        {% if item_form.quantity.errors %}
+                                            <div class="text-danger small">{{ item_form.quantity.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Unit Cost (UGX)</label>
+                                        {{ item_form.unit_cost }}
+                                        {% if item_form.unit_cost.errors %}
+                                            <div class="text-danger small">{{ item_form.unit_cost.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Quality</label>
+                                        {{ item_form.quality }}
+                                        {% if item_form.quality.errors %}
+                                            <div class="text-danger small">{{ item_form.quality.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Subtotal</label>
+                                        <input type="text" class="form-control subtotal" readonly>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <label class="form-label">&nbsp;</label>
+                                        <button type="button" class="btn btn-sm btn-danger d-block" onclick="removePurchaseItem(this)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-8"></div>
+                            <div class="col-md-4">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6>Purchase Total: <span id="purchaseTotal">UGX 0</span></h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle"></i> Purchase Guidelines
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Select supplier first
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Add products to purchase
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Set appropriate quantities and costs
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success"></i>
+                                Review total before saving
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-exclamation-triangle text-warning"></i>
+                                Track supplier relationships
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card shadow mt-3">
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> 
+                                {% if purchase %}Update Purchase{% else %}Create Purchase{% endif %}
+                            </button>
+                            <a href="{% url 'purchases:list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let itemIndex = {{ formset.total_form_count }};
+
+    function addPurchaseItem() {
+        const template = document.querySelector('.purchase-item').cloneNode(true);
+        template.setAttribute('data-index', itemIndex);
+        
+        // Update form field names
+        template.querySelectorAll('input, select').forEach(field => {
+            if (field.name) {
+                field.name = field.name.replace(/-\d+-/, `-${itemIndex}-`);
+                field.id = field.id.replace(/-\d+-/, `-${itemIndex}-`);
+            }
+        });
+        
+        // Clear values
+        template.querySelectorAll('input, select').forEach(field => {
+            if (field.type !== 'hidden') {
+                field.value = '';
+            }
+        });
+        
+        document.getElementById('purchaseItems').appendChild(template);
+        itemIndex++;
+        
+        // Update management form
+        document.querySelector('#id_purchaseitem_set-TOTAL_FORMS').value = itemIndex;
+    }
+
+    function removePurchaseItem(button) {
+        const item = button.closest('.purchase-item');
+        item.remove();
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        let total = 0;
+        document.querySelectorAll('.subtotal').forEach(subtotal => {
+            const value = parseFloat(subtotal.value) || 0;
+            total += value;
+        });
+        document.getElementById('purchaseTotal').textContent = 'UGX ' + total.toLocaleString();
+    }
+
+    // Calculate subtotal when quantity or cost changes
+    document.addEventListener('change', function(e) {
+        if (e.target.name && (e.target.name.includes('quantity') || e.target.name.includes('unit_cost'))) {
+            const row = e.target.closest('.purchase-item');
+            const quantityField = row.querySelector('input[name*="quantity"]');
+            const unitCostField = row.querySelector('input[name*="unit_cost"]');
+            const subtotalField = row.querySelector('.subtotal');
+            
+            const quantity = parseFloat(quantityField.value) || 0;
+            const unitCost = parseFloat(unitCostField.value) || 0;
+            const subtotal = quantity * unitCost;
+            
+            subtotalField.value = subtotal.toFixed(2);
+            calculateTotal();
+        }
+    });
+
+    // Also calculate on input (real-time)
+    document.addEventListener('input', function(e) {
+        if (e.target.name && (e.target.name.includes('quantity') || e.target.name.includes('unit_cost'))) {
+            const row = e.target.closest('.purchase-item');
+            const quantityField = row.querySelector('input[name*="quantity"]');
+            const unitCostField = row.querySelector('input[name*="unit_cost"]');
+            const subtotalField = row.querySelector('.subtotal');
+            
+            const quantity = parseFloat(quantityField.value) || 0;
+            const unitCost = parseFloat(unitCostField.value) || 0;
+            const subtotal = quantity * unitCost;
+            
+            subtotalField.value = subtotal.toFixed(2);
+            calculateTotal();
+        }
+    });
+
+    // Calculate initial values for existing items
+    function calculateInitialValues() {
+        document.querySelectorAll('.purchase-item').forEach(item => {
+            const quantityField = item.querySelector('input[name*="quantity"]');
+            const unitCostField = item.querySelector('input[name*="unit_cost"]');
+            const subtotalField = item.querySelector('.subtotal');
+            
+            if (quantityField && unitCostField && subtotalField) {
+                const quantity = parseFloat(quantityField.value) || 0;
+                const unitCost = parseFloat(unitCostField.value) || 0;
+                const subtotal = quantity * unitCost;
+                
+                subtotalField.value = subtotal.toFixed(2);
+            }
+        });
+        calculateTotal();
+    }
+
+    // Initial calculation
+    calculateInitialValues();
+</script>
+{% endblock %}

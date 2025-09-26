@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Employees - Mayondo Wood & Furniture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>
+                    <i class="fas fa-user-tie"></i> Employees
+                    <small class="text-muted">Staff Management</small>
+                </h1>
+                {% if user.is_superuser or user.is_staff %}
+                <a href="{% url 'employees:create' %}" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Add Employee
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <input type="text" name="search" class="form-control me-2" 
+                       placeholder="Search employees..." value="{{ search_query }}">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <select name="position" class="form-select me-2">
+                    <option value="">All Positions</option>
+                    <option value="manager" {% if position_filter == 'manager' %}selected{% endif %}>Manager</option>
+                    <option value="salesperson" {% if position_filter == 'salesperson' %}selected{% endif %}>Salesperson</option>
+                    <option value="craftsman" {% if position_filter == 'craftsman' %}selected{% endif %}>Craftsman</option>
+                    <option value="accountant" {% if position_filter == 'accountant' %}selected{% endif %}>Accountant</option>
+                    <option value="admin" {% if position_filter == 'admin' %}selected{% endif %}>Administrator</option>
+                    <option value="other" {% if position_filter == 'other' %}selected{% endif %}>Other</option>
+                </select>
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Employees Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Position</th>
+                                    <th>Salary</th>
+                                    <th>Hire Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for employee in employees %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ employee.name }}</strong>
+                                        {% if employee.contact %}
+                                            <br><small class="text-muted">{{ employee.contact }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ employee.get_position_display }}</span>
+                                    </td>
+                                    <td>UGX {{ employee.salary|floatformat:0 }}</td>
+                                    <td>{{ employee.hire_date|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if employee.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'employees:detail' employee.pk %}" 
+                                               class="btn btn-sm btn-outline-info" title="View">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'employees:update' employee.pk %}" 
+                                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'employees:delete' employee.pk %}" 
+                                               class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        <i class="fas fa-user-tie fa-3x mb-3"></i>
+                                        <br>No employees found. 
+                                        {% if user.is_superuser or user.is_staff %}
+                                        <a href="{% url 'employees:create' %}">Add your first employee</a>
+                                        {% else %}
+                                        <span class="text-muted">Contact a manager to add employees</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if employees.has_other_pages %}
+                    <nav aria-label="Employees pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if employees.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if position_filter %}&position={{ position_filter }}{% endif %}">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ employees.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if position_filter %}&position={{ position_filter }}{% endif %}">Previous</a>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ employees.number }} of {{ employees.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if employees.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ employees.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if position_filter %}&position={{ position_filter }}{% endif %}">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ employees.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if position_filter %}&position={{ position_filter }}{% endif %}">Last</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
